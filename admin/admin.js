@@ -224,7 +224,9 @@
     state.tab = name;
     $$(".tab").forEach(function (t) { t.classList.toggle("active", t.getAttribute("data-tab") === name); });
     ["enq", "site", "img", "acct"].forEach(function (n) { $("#tab-" + n).hidden = n !== name; });
+    $("#savebar").hidden = !(name === "site" || name === "img");
     if (name === "enq") loadEnquiries(true);
+    if (name === "img") renderSlots();
     if (name === "img") loadImages();
     if (name === "acct") loadAdmins();
   }
@@ -343,6 +345,41 @@
   });
 
   /* ---------------- images ---------------- */
+  /* ---- every image slot on the website ---- */
+  function slotList() {
+    var c = state.content; if (!c) return [];
+    var out = [
+      { label: "Logo", where: "Top-left of the header (and browser tab text)", path: "brand.logo" },
+      { label: "Hero banner photo", where: "Home — big photo at the very top of the website", path: "hero.image" },
+      { label: "About photo", where: "“A little about us” section", path: "about.image" }
+    ];
+    (c.gallery.items || []).forEach(function (g, i) {
+      out.push({ label: "Gallery photo " + (i + 1) + (g.caption ? " — " + g.caption : ""), where: "Gallery section" + (i === 0 ? " (large photo)" : ""), path: "gallery.items." + i + ".image" });
+    });
+    return out;
+  }
+  function usedMap() {
+    var m = {};
+    slotList().forEach(function (s) { var u = getp(state.content, s.path); if (u) m[u] = (m[u] ? m[u] + ", " : "") + s.label; });
+    return m;
+  }
+  function renderSlots() {
+    var box = $("#slot-list"); if (!box) return; box.innerHTML = "";
+    if (!state.content) return;
+    slotList().forEach(function (s) {
+      var url = getp(state.content, s.path) || "", orig = state.saved ? getp(JSON.parse(state.saved), s.path) : url;
+      function apply(u) { setp(state.content, s.path, u); markChanged(); renderSlots(); renderImageGrid($("#img-grid"), null); toast("Image replaced — press Save & publish to make it live", "ok"); }
+      box.appendChild(h("div", { class: "slot" }, [
+        h("img", { src: previewSrc(url), alt: s.label, loading: "lazy" }),
+        h("div", { class: "slot-body" }, [
+          url !== orig ? h("span", { class: "chg", text: "Changed — not published yet" }) : null,
+          h("b", { text: s.label }), h("span", { class: "where", text: s.where }),
+          h("div", { class: "slot-btns" }, [
+            h("button", { class: "btn sm primary", type: "button", text: "Upload new photo", onclick: function () { pickFiles(false, function (u) { apply(u[0]); }); } }),
+            h("button", { class: "btn sm", type: "button", text: "Choose from library", onclick: function () { openLibrary(apply); } })])])]));
+    });
+  }
+
   var MAX_BYTES = 5 * 1024 * 1024;
 
   function loadImageBitmap(file) {
@@ -406,19 +443,20 @@
   function renderImageGrid(box, onPick) {
     box.innerHTML = "";
     if (!state.images.length) { box.appendChild(h("p", { class: "muted", text: "No uploaded images yet." })); return; }
+    var used = usedMap();
     state.images.forEach(function (im) {
-      var url = P.storage.publicUrl(im.name), size = im.metadata && im.metadata.size ? Math.round(im.metadata.size / 1024) + " KB" : "";
+      var url = P.storage.publicUrl(im.name), usedBy = used[P.storage.publicUrl(im.name)], size = im.metadata && im.metadata.size ? Math.round(im.metadata.size / 1024) + " KB" : "";
       var btns = [];
       if (onPick) btns.push(h("button", { class: "btn sm primary", type: "button", text: "Use this", onclick: function () { onPick(url); } }));
       btns.push(h("button", { class: "btn sm", type: "button", text: "Copy URL", onclick: function () {
         (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { toast("URL copied", "ok"); }, function () { window.prompt("Copy this URL:", url); });
       } }));
       if (!onPick) btns.push(h("button", { class: "btn sm danger", type: "button", text: "Delete", onclick: async function () {
-        if (!window.confirm("Delete this image? If the website uses it, that picture will disappear.")) return;
+        if (!window.confirm(usedBy ? "This image is currently used on the website (" + usedBy + "). Deleting it will leave a broken picture there. Delete anyway?" : "Delete this image?")) return;
         try { await P.storage.remove(im.name); toast("Deleted", "ok"); await loadImages(); }
         catch (err) { toast("Could not delete: " + err.message, "err"); }
       } }));
-      box.appendChild(h("div", { class: "img-card" }, [h("img", { src: url, alt: "", loading: "lazy" }), h("div", null, [h("small", { text: size + (size ? " · " : "") + fmtTime(im.created_at) })].concat(btns))]));
+      box.appendChild(h("div", { class: "img-card" }, [h("img", { src: url, alt: "", loading: "lazy" }), h("div", null, [usedBy ? h("span", { class: "use", text: "In use: " + usedBy }) : null, h("small", { text: size + (size ? " · " : "") + fmtTime(im.created_at) })].concat(btns))]));
     });
   }
   $("#img-upload").addEventListener("click", function () { pickFiles(true, function () {}); });
@@ -512,7 +550,7 @@
       toast("Could not load saved content (showing defaults): " + err.message, "err");
     }
     state.saved = JSON.stringify(state.content);
-    renderNav(); renderSection(); refreshSaveBar();
+    renderNav(); renderSection(); renderSlots(); refreshSaveBar();
   }
 
   function renderNav() {
@@ -665,14 +703,14 @@
       var r = await P.db.upsert("site_content", { key: C.CONTENT_KEY, data: data }, "key");
       if (!r || !r.length) throw new Error("Nothing was saved. Is this account an admin?");
       state.content = data; state.saved = JSON.stringify(data);
-      renderSection(); toast("Published! The website now shows your changes.", "ok");
+      renderSection(); renderSlots(); renderImageGrid($("#img-grid"), null); toast("Published! The website now shows your changes.", "ok");
     } catch (err) { toast("Save failed: " + err.message, "err"); }
     refreshSaveBar();
   });
 
   $("#discard-btn").addEventListener("click", function () {
     if (!window.confirm("Throw away all unsaved changes?")) return;
-    state.content = JSON.parse(state.saved); renderSection(); refreshSaveBar();
+    state.content = JSON.parse(state.saved); renderSection(); renderSlots(); refreshSaveBar();
   });
 
   $("#hist-btn").addEventListener("click", async function () {

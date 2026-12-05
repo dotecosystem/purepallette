@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#8f123e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PP Admin">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Pure Palette Admin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
@@ -39,6 +46,7 @@
    <button class="btn primary block" type="submit" id="np-btn">Save password</button>
   </form>
   <p id="login-msg" class="msg" role="alert"></p>
+  <button class="btn block" type="button" data-install hidden style="margin-top:14px">⬇ Install app on this device</button>
   <p class="auth-foot"><a href="../index.html">← Back to website</a></p>
  </div>
 </main>
@@ -66,7 +74,7 @@
    <button class="tab" data-tab="img" role="tab">Images</button>
    <button class="tab" data-tab="acct" role="tab">Account <span class="badge" id="acct-badge" hidden>0</span></button>
   </nav>
-  <div class="top-actions"><a class="btn sm ghost" href="../index.html" target="_blank" rel="noopener">View site ↗</a></div>
+  <div class="top-actions"><button class="btn sm primary" type="button" data-install hidden>⬇ Install app</button> <a class="btn sm ghost" href="../index.html" target="_blank" rel="noopener">View site ↗</a></div>
  </header>
 
  <section id="tab-enq" class="pane">
@@ -83,16 +91,14 @@
  <section id="tab-site" class="pane" hidden>
   <div id="sec-nav" class="chips"></div>
   <div id="sec-body" class="editor"></div>
-  <div class="savebar">
-   <span id="save-state" class="muted">No changes</span>
-   <span class="spacer"></span>
-   <button class="btn sm ghost" id="hist-btn" type="button">Version history</button>
-   <button class="btn sm ghost" id="discard-btn" type="button" disabled>Discard changes</button>
-   <button class="btn primary" id="save-btn" type="button" disabled>Save &amp; publish</button>
-  </div>
+
  </section>
 
  <section id="tab-img" class="pane" hidden>
+  <h2>Website images</h2>
+  <p class="muted" style="margin:-6px 0 14px">Every picture on the website, with the place it appears. Replace any of them here, then press <b>Save &amp; publish</b>. (To add or remove gallery photos use Website → Gallery.)</p>
+  <div id="slot-list" class="slots"></div>
+  <h2 style="margin-top:30px">Image library</h2>
   <div class="bar"><button class="btn primary" id="img-upload" type="button">Upload images</button><span class="muted">JPG, PNG, WebP or GIF · big photos are resized automatically</span></div>
   <div id="img-grid" class="img-grid"></div>
  </section>
@@ -116,6 +122,14 @@
    <div id="admin-list"></div>
   </div>
  </section>
+
+  <div class="savebar" id="savebar" hidden>
+   <span id="save-state" class="muted">No changes</span>
+   <span class="spacer"></span>
+   <button class="btn sm ghost" id="hist-btn" type="button">Version history</button>
+   <button class="btn sm ghost" id="discard-btn" type="button" disabled>Discard changes</button>
+   <button class="btn primary" id="save-btn" type="button" disabled>Save &amp; publish</button>
+  </div>
 </div>
 
 <div id="modal" class="modal" hidden>
@@ -129,4 +143,5 @@
 <script src="../supabase.js"></script>
 <script src="../defaults.js"></script>
 <script src="admin.js"></script>
+<script src="pwa.js"></script>
 </body></html>
