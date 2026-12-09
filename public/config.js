@@ -7,6 +7,6 @@ window.PP_CONFIG = {
   CONTENT_KEY: "site",
   BUCKET: "site-images",
   /* Cloudflare Turnstile PUBLIC site key (safe to publish). Leave "" until you have created the widget. */
-  TURNSTILE_SITEKEY: "0x4AAAAAAAGn5LP8_PzS6TWJC",
+  TURNSTILE_SITEKEY: "0x4AAAAAAGn5LP8_PzS6TWJc",
   ENQUIRY_ENDPOINT: "/api/enquiry"
 };
