@@ -1,0 +1,224 @@
+Run: 2026-12-09 (local sandbox, PostgreSQL 16 + Chromium; Supabase & Turnstile mocked)
+
+### DB
+Cluster is already running.
+=== FRESH INSTALL ===
+PASS 01 base runs
+PASS 02 migration runs
+PASS 02 migration idempotent (2nd run)
+PASS ATTACK first-come owner claim -> no_owner
+PASS no admin row created by the claim
+PASS provision_owner unknown email fails
+PASS provision_owner unconfirmed email fails
+PASS provision_owner OK (SQL editor)
+PASS provision_owner again idempotent
+PASS ATTACK provision_owner via API (authenticated)
+PASS ATTACK provision_owner via API (anon)
+PASS ATTACK transfer_owner via API
+PASS ATTACK log_event via API
+PASS unconfirmed user -> unconfirmed
+PASS normal user -> pending
+PASS non-owner approve -> denied
+PASS denial was logged
+PASS non-admin cannot read admin_requests of others
+PASS owner sees waiting list
+PASS ATTACK approve someone NOT on waiting list
+PASS owner approves B
+PASS B (admin, not owner) cannot read waiting list
+PASS B cannot read security log
+PASS owner can read security log
+PASS B cannot remove owner
+PASS owner cannot remove self
+PASS owner approves C (3rd seat)
+PASS ATTACK 4th admin via raw insert blocked
+PASS request when full -> full
+PASS signup closed at 3 admins
+PASS ATTACK direct INSERT into admins as authenticated
+PASS ATTACK UPDATE own role to owner
+PASS ATTACK delete admins directly
+PASS ATTACK write security_events directly
+PASS ATTACK delete security_events directly
+PASS owner removes B
+PASS signup reopens after removal
+PASS transfer_owner (recovery) works
+PASS old owner is now plain admin
+PASS exactly one owner
+PASS owner account deleted -> oldest admin promoted
+=== TABLE / RLS / PRIVILEGES ===
+PASS anon cannot read admins
+PASS anon cannot read admin_requests
+PASS anon cannot read enquiries
+PASS anon cannot read history
+PASS anon cannot read security_events
+PASS anon CAN read site content
+PASS anon cannot update site content
+PASS anon cannot insert site content
+PASS anon cannot call is_admin/request_admin
+PASS anon cannot touch private schema
+PASS authenticated cannot touch private schema
+PASS non-admin cannot update site content (0 rows)
+PASS ADMIN can update site content
+PASS history keeps previous versions (2 updates so far)
+PASS ATTACK site_content key other than 'site'
+PASS ATTACK modify history as admin
+PASS ATTACK delete history as admin
+PASS ATTACK oversized/non-object JSON
+PASS ATTACK trigger fn executed via API
+PASS non-admin sees 0 enquiries
+PASS admin sees enquiries
+PASS admin can change status
+PASS ATTACK admin edits visitor's name
+PASS ATTACK non-admin updates enquiry status
+PASS admin can delete enquiry
+=== STORAGE POLICIES ===
+PASS admin uploads valid name
+PASS non-admin upload denied
+PASS ATTACK svg upload denied
+PASS ATTACK html upload denied
+PASS ATTACK path traversal denied
+PASS ATTACK subfolder denied
+PASS ATTACK double extension denied
+PASS ATTACK upper-case/space name denied
+PASS ATTACK overwrite (update) denied
+PASS admin can delete image
+PASS bucket limits set
+PASS bucket rejects svg mime
+=== ENQUIRY GATEWAY (04 then 05) ===
+PASS 04 runs
+PASS 04 idempotent
+PASS short secret refused
+PASS set secret
+PASS ATTACK set secret via API
+PASS wrong secret -> forbidden
+PASS valid enquiry -> ok
+PASS duplicate -> duplicate
+PASS bad phone -> invalid
+PASS html in name -> invalid
+PASS 2nd ok same IP
+PASS 3rd ok same IP
+PASS 4th same IP in 10 min -> rate_limited
+PASS other IP unaffected
+PASS spam stored as spam
+PASS spam row flagged
+PASS rate-limit event logged
+PASS IP is stored hashed only
+PASS enquiry_meta unreadable by anon
+PASS before lockdown: direct anon insert still allowed
+PASS 05 lockdown runs
+PASS after lockdown: direct anon insert BLOCKED
+PASS after lockdown: authenticated direct insert BLOCKED
+PASS after lockdown: gateway still works
+PASS ATTACK gateway fn callable by authenticated
+=== UPGRADE FROM ORIGINAL v1 INSTALL ===
+PASS 01 over v1 runs
+PASS 02 over v1 runs
+PASS upgrade: existing admin became owner
+PASS upgrade: enquiry data preserved
+PASS upgrade: site content preserved
+PASS upgrade: pending request preserved
+PASS upgrade: owner can approve pending
+
+DB TESTS: 110 passed, 0 failed
+
+### Function
+PASS valid request -> 200
+PASS phone normalised to +91
+PASS gateway secret sent only server->Supabase
+PASS visitor IP forwarded for rate-limit
+PASS turnstile verified server-side with secret
+PASS response is no-store + nosniff
+PASS foreign Origin refused (CSRF)
+PASS missing Origin refused
+PASS non-JSON content type refused
+PASS oversized body refused
+PASS malformed JSON -> 400
+PASS JSON array refused
+PASS missing Turnstile token -> 400 and no DB call
+PASS failed Turnstile -> 400 and no DB call
+PASS invalid phone -> 400
+PASS html in name -> 400
+PASS url in name -> 400
+PASS invalid email -> 400
+PASS honeypot filled -> silent 200, nothing stored
+PASS DB rate_limited -> 429
+PASS duplicate -> friendly 200
+PASS bad gateway secret -> generic 502 (no detail leak)
+PASS Supabase error -> generic 502
+PASS missing env TURNSTILE_SECRET -> fail closed 503
+PASS missing env ENQUIRY_GATEWAY_SECRET -> fail closed 503
+PASS missing env SUPABASE_URL -> fail closed 503
+PASS missing env SUPABASE_PUBLISHABLE_KEY -> fail closed 503
+PASS other methods -> 405
+PASS ALLOWED_ORIGINS custom domain accepted
+
+FUNCTION TESTS: 29 passed, 0 failed
+
+### E2E
+== Cloudflare headers ==
+PASS /: CSP present, script-src has no unsafe-inline/eval/wildcard
+PASS /: nosniff, frame protection, referrer, permissions
+PASS /index.html: CSP present, script-src has no unsafe-inline/eval/wildcard
+PASS /index.html: nosniff, frame protection, referrer, permissions
+PASS /admin/: CSP present, script-src has no unsafe-inline/eval/wildcard
+PASS /admin/: nosniff, frame protection, referrer, permissions
+PASS /admin/admin.js: CSP present, script-src has no unsafe-inline/eval/wildcard
+PASS /admin/admin.js: nosniff, frame protection, referrer, permissions
+PASS /404.html: CSP present, script-src has no unsafe-inline/eval/wildcard
+PASS /404.html: nosniff, frame protection, referrer, permissions
+PASS admin: Cache-Control no-store + X-Robots-Tag noindex
+PASS public page is NOT noindex and revalidates
+PASS CSP connect-src is limited to self + the Supabase project
+PASS admin CSP does not allow connecting anywhere else
+PASS no secret keys in any served file
+PASS sql / docs / functions source are NOT inside the public web root
+== Public website ==
+PASS site: content from Supabase rendered
+PASS site: footer year is current
+PASS site (no Turnstile key): legacy direct insert still works
+PASS site: no CSP violations / JS errors
+== Enquiry form with Turnstile gateway ==
+PASS form: Turnstile widget container mounted
+PASS form: posts to /api/enquiry with the Turnstile token
+PASS form: NO direct Supabase enquiry insert when gateway is on
+PASS form: success message + widget reset for next use
+PASS form: server 429 shown as friendly rate-limit message
+PASS form: server error -> safe message, no internals
+PASS form: honeypot -> nothing sent anywhere
+PASS form page: no CSP violations / JS errors
+== XSS & unsafe URLs ==
+PASS XSS: no injected script ever executed
+PASS XSS: no element has an inline event-handler attribute
+PASS XSS: no javascript: href anywhere
+PASS XSS: no javascript:/svg data: image src
+== Admin app ==
+PASS admin: signed-out visitor sees only the login screen
+PASS admin: owner enters the app
+PASS admin: enquiry content is escaped (no XSS from visitor text)
+PASS admin: owner sees seats + Approve/Reject/Remove
+PASS admin: owner sees the security log
+PASS admin: Reject asks for confirmation; Cancel sends nothing
+PASS admin: Remove asks for confirmation; Cancel sends nothing
+PASS admin: server 'denied' is shown as an error (UI is not the security)
+PASS admin: server 'full' (3-admin cap) shown
+PASS admin: backup JSON contains content + enquiries
+PASS admin: CSV export neutralises formula injection
+PASS admin: no CSP violations / JS errors
+PASS PWA: SW registered and caches only the static app shell allow-list
+PASS PWA: no API / token data in any cache
+PASS logout: server logout called with scope=local, back to login
+PASS logout: session removed from localStorage
+PASS logout: all caches wiped
+PASS after logout + reload: login screen (no cached admin session)
+PASS logout everywhere: server called with scope=global
+PASS non-owner admin: no Approve/Remove buttons and no security log
+PASS admin status 'pending' -> correct screen
+PASS admin status 'full' -> correct screen
+PASS admin status 'no_owner' -> correct screen
+PASS admin status 'unconfirmed' -> correct screen
+PASS session expiry: failed refresh forces sign-in again
+PASS idle timeout: auto sign-out after 60 min of inactivity
+PASS admin login sends Turnstile token to Supabase Auth (captcha protection)
+PASS weak password rejected
+PASS closed registration -> friendly message
+
+E2E TESTS: 61 passed, 0 failed

@@ -1,0 +1,22 @@
+-- =====================================================================
+--  PURE PALETTE — 03 PROVISION THE OWNER   (FRESH INSTALL ONLY)
+--  Upgrading an existing install? You already have an owner. SKIP this file.
+--
+--  Why: nobody can claim ownership through the website or the API any more.
+--  The owner is chosen by YOU, from the Supabase SQL Editor (needs your Supabase login).
+--
+--  Steps:
+--   1. Supabase -> Authentication -> Users -> "Add user" -> "Create new user"
+--      Email: your email · a STRONG password (password manager) · tick "Auto Confirm User".
+--      (Create it yourself FIRST: an email that already exists cannot be registered by anyone else.)
+--   2. Replace the email below with the same email and Run.
+-- =====================================================================
+select private.provision_owner('PUT-YOUR-EMAIL-HERE@example.com');
+
+-- ------------------- RECOVERY (owner lost access) ---------------------
+--  Lost password : Supabase -> Authentication -> Users -> your user -> "Send password recovery",
+--                  or set a new password there directly.
+--  Lost the email account / hand over to someone else:
+--                  create + confirm the new person's user (as in step 1), then run:
+--    select private.transfer_owner('new-owner@example.com');
+--  Every provisioning / transfer is written to the security log.

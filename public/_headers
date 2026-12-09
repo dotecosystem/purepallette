@@ -1,0 +1,42 @@
+# =====================================================================
+#  Cloudflare Pages headers — Pure Palette.  This file must sit in the BUILD OUTPUT directory (public/).
+#  If you change the Supabase project, change the URL in connect-src / img-src below too.
+#  NOTE: headers are NOT applied to Pages Functions responses; the function sets its own.
+# =====================================================================
+
+# ---- every URL ----
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Cross-Origin-Opener-Policy: same-origin
+  Strict-Transport-Security: max-age=31536000
+
+# ---- public website (needs Google Fonts + Cloudflare Turnstile) ----
+/
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://xhewgbdbvllrxocnqbia.supabase.co; frame-src https://challenges.cloudflare.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  Cache-Control: public, max-age=0, must-revalidate
+/index.html
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://xhewgbdbvllrxocnqbia.supabase.co; frame-src https://challenges.cloudflare.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  Cache-Control: public, max-age=0, must-revalidate
+/404.html
+  Content-Security-Policy: default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'
+
+# ---- admin app: strict, never cached by browsers/CDN, never indexed ----
+/admin/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://xhewgbdbvllrxocnqbia.supabase.co; frame-src https://challenges.cloudflare.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Cache-Control: no-store
+
+# ---- API route (function responses carry their own headers; this covers CDN edge cases) ----
+/api/*
+  Cache-Control: no-store
+
+# ---- static images on the public site: cache for a day ----
+/favicon.ico
+  Cache-Control: public, max-age=86400
+/favicon-*
+  Cache-Control: public, max-age=86400
+/pure-palette-logo.jpg
+  Cache-Control: public, max-age=86400
