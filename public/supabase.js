@@ -23,7 +23,14 @@
       if (typeof Blob !== "undefined" && o.body instanceof Blob) init.body = o.body;
       else { h["Content-Type"] = "application/json"; init.body = JSON.stringify(o.body); }
     }
-    var res = await fetch(BASE + path, init);
+    var res;
+    try { res = await fetch(BASE + path, init); }
+    catch (e) {
+      /* The browser only says "Failed to fetch" for network errors AND for Content-Security-Policy blocks. Say what to check. */
+      var host = BASE.replace(/^https?:\/\//, "");
+      var err = new Error("Could not reach the server (" + host + "). Check your internet connection, turn off ad-blockers/VPN for this site, and make sure the Supabase address in config.js matches the one allowed in _headers (connect-src).");
+      err.network = true; throw err;
+    }
     var text = await res.text(), data = null;
     if (text) { try { data = JSON.parse(text); } catch (e) { data = text; } }
     if (!res.ok) {
