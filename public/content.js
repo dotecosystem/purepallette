@@ -5,6 +5,17 @@
   var P = window.PPDB, C = window.PP_CONFIG, DEF = window.PP_DEFAULTS;
   var CACHE_KEY = "pp_content_cache_v1", LAST_ENQ = "pp_last_enquiry";
   var content = DEF;
+  /* Service titles that have a dedicated landing page under /services/ (matched case-insensitively; edited titles simply render without a link). */
+  var SERVICE_PAGES = {
+    "residential cleaning": "/services/residential-cleaning",
+    "commercial cleaning": "/services/commercial-cleaning",
+    "deep cleaning": "/services/deep-cleaning",
+    "post construction cleaning": "/services/post-construction-cleaning",
+    "sofa shampoo wash": "/services/sofa-shampoo-wash",
+    "water tank cleaning": "/services/water-tank-cleaning",
+    "interlock / pressure washing": "/services/interlock-pressure-washing",
+    "painting, electrical & plumbing works": "/services/painting-electrical-plumbing"
+  };
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -78,7 +89,9 @@
 
     var sv = $("#service-grid");
     if (sv && c.services.items) sv.innerHTML = c.services.items.map(function (it) {
-      return '<article class="service-card reveal visible"><div class="service-icon">' + esc(it.icon) + "</div><h3>" + esc(it.title) + "</h3><p>" + esc(it.text) + "</p></article>";
+      var pg = SERVICE_PAGES[String(it.title || "").trim().toLowerCase()];
+      var ttl = pg ? '<a href="' + pg + '">' + esc(it.title) + "</a>" : esc(it.title);
+      return '<article class="service-card reveal visible"><div class="service-icon">' + esc(it.icon) + "</div><h3>" + ttl + "</h3><p>" + esc(it.text) + "</p></article>";
     }).join("");
     var vl = $("#values");
     if (vl && c.why.items) vl.innerHTML = c.why.items.map(function (it, i) {

@@ -1,17 +1,74 @@
 # End-to-end browser tests (Playwright/Chromium) against the REAL files, served with the REAL _headers rules.
 # Supabase and Cloudflare Turnstile are MOCKED (no network). Real-project behaviour must be verified after deployment.
-import json, re, shutil, subprocess, sys, time, os, urllib.request
+import atexit, json, re, shutil, stat, subprocess, sys, tempfile, time, os, urllib.request
+try: sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # PowerShell/cmd console code pages can't print every character
+except Exception: pass
 from playwright.sync_api import sync_playwright
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BASE="http://localhost:8099"; BASE_TS="http://localhost:8098"; SB="https://xhewgbdbvllrxocnqbia.supabase.co"
+BASE="http://localhost:8099"; BASE_TS="http://localhost:8098"; SB="https://sfvpyyzccrsyvdcuacte.supabase.co"
 OWNER="11111111-1111-1111-1111-111111111111"
 R=[]
 def check(n, ok, x=""): R.append(bool(ok)); print(("PASS " if ok else "FAIL ")+n+(" :: "+str(x)[:230] if (x and not ok) else ""))
 
-# --- servers: normal public dir, and a copy whose config has a Turnstile site key ---
-shutil.rmtree("/tmp/pubts", ignore_errors=True); shutil.copytree(ROOT+"/public","/tmp/pubts")
-c=open("/tmp/pubts/config.js").read().replace('TURNSTILE_SITEKEY: ""','TURNSTILE_SITEKEY: "1x00000000000000000000AA"'); open("/tmp/pubts/config.js","w").write(c)
-srv=[subprocess.Popen([sys.executable, ROOT+"/tests/serve.py", ROOT+"/public","8099"]), subprocess.Popen([sys.executable, ROOT+"/tests/serve.py","/tmp/pubts","8098"])]
+# --- cross-platform helpers (pure Python: no grep, no shell) ---
+SB_HOST="sfvpyyzccrsyvdcuacte.supabase.co"
+def headers_connect_src(headers_path):
+    """Parse a Cloudflare _headers file -> {path_rule: [connect-src values found in its Content-Security-Policy lines]}."""
+    out={}; rule=None
+    for line in open(headers_path,encoding="utf-8").read().splitlines():
+        if not line.strip() or line.lstrip().startswith("#"): continue
+        if not line[0].isspace(): rule=line.strip(); out.setdefault(rule,[]); continue
+        name,_,val=line.strip().partition(":")
+        if rule is not None and name.strip().lower()=="content-security-policy":
+            out[rule]+=[m.strip() for m in re.findall(r"connect-src ([^;]*)",val)]
+    return out
+SECRET_RE=re.compile(rb"service_role|sb_secret|TURNSTILE_SECRET|ENQUIRY_GATEWAY_SECRET")
+def files_containing_secrets(root):
+    """Scan EVERY file under root (text and binary, like grep -r) for secret-key markers; returns relative paths of hits."""
+    hits=[]
+    for dirpath,_dirs,files in os.walk(root):
+        for fn in files:
+            fp=os.path.join(dirpath,fn)
+            try:
+                with open(fp,"rb") as fh: data=fh.read()
+            except OSError as e: hits.append(f"{os.path.relpath(fp,root)} (unreadable: {e})"); continue
+            if SECRET_RE.search(data): hits.append(os.path.relpath(fp,root))
+    return hits
+
+# --- servers: 8099 = copy WITHOUT a Turnstile key (legacy path), 8098 = the real public/ folder (Turnstile key set in config.js) ---
+import re as _re
+# Private, per-run temp dir from the OS (Windows: %TEMP%; Linux/macOS: $TMPDIR or the system default). Never a fixed path, so stale/parallel runs can't collide.
+TMP_ROOT=tempfile.mkdtemp(prefix="pp_e2e_")
+PUB_NOTS=os.path.join(TMP_ROOT,"public_nots")
+srv=[]
+_cleaned=False
+def _rm_onerror(func, path, _exc):
+    try: os.chmod(path, stat.S_IWRITE); func(path)      # Windows: read-only / just-released files
+    except OSError: pass
+def _cleanup():
+    """Idempotent: stop both servers (so Windows releases file handles), then delete ONLY our own temp dir."""
+    global _cleaned
+    if _cleaned: return
+    _cleaned=True
+    for sp in srv:
+        try:
+            sp.terminate()
+            try: sp.wait(timeout=5)
+            except subprocess.TimeoutExpired: sp.kill(); sp.wait(timeout=5)
+        except Exception: pass
+    # safety guard: only ever delete a directory we created inside the OS temp dir
+    tmp_base=os.path.realpath(tempfile.gettempdir()); target=os.path.realpath(TMP_ROOT)
+    if os.path.basename(target).startswith("pp_e2e_") and target!=tmp_base and os.path.commonpath([tmp_base,target])==tmp_base:
+        for _ in range(6):                                # Windows can hold handles briefly after a process exits
+            shutil.rmtree(target, onerror=_rm_onerror)
+            if not os.path.exists(target): break
+            time.sleep(0.4)
+        if os.path.exists(target): print("WARNING: could not fully remove temp dir "+target, file=sys.stderr)
+atexit.register(_cleanup)                                 # also covers a crash during setup, before the try/finally below
+shutil.copytree(ROOT+"/public",PUB_NOTS)
+c=_re.sub(r'TURNSTILE_SITEKEY: "[^"]*"','TURNSTILE_SITEKEY: ""',open(PUB_NOTS+"/config.js",encoding="utf-8",newline="").read())
+open(PUB_NOTS+"/config.js","w",encoding="utf-8",newline="").write(c)
+srv.append(subprocess.Popen([sys.executable, ROOT+"/tests/serve.py", PUB_NOTS,"8099"])); srv.append(subprocess.Popen([sys.executable, ROOT+"/tests/serve.py", ROOT+"/public","8098"]))
 time.sleep(1.2)
 TS_STUB="var __o;window.turnstile={render:function(el,o){__o=o;setTimeout(function(){o.callback('TESTTOKEN')},40);return 'w1'},reset:function(){window.__tsreset=(window.__tsreset||0)+1;setTimeout(function(){__o.callback('TESTTOKEN')},40)}};"
 
@@ -67,9 +124,16 @@ try:
         check(f"{path}: nosniff, frame protection, referrer, permissions", hh.get("x-content-type-options")=="nosniff" and hh.get("x-frame-options")=="DENY" and "frame-ancestors 'none'" in csp and "strict-origin" in hh.get("referrer-policy","") and "camera=()" in hh.get("permissions-policy",""), hh)
     a=hdr("/admin/admin.js"); check("admin: Cache-Control no-store + X-Robots-Tag noindex", a.get("cache-control")=="no-store" and "noindex" in a.get("x-robots-tag",""), a)
     pub=hdr("/"); check("public page is NOT noindex and revalidates", "x-robots-tag" not in pub and "must-revalidate" in pub.get("cache-control",""), pub)
-    check("CSP connect-src is limited to self + the Supabase project", "connect-src 'self' https://xhewgbdbvllrxocnqbia.supabase.co;" in hdr("/")["content-security-policy"])
-    check("admin CSP does not allow connecting anywhere else", re.search(r"connect-src ([^;]*)",hdr("/admin/")["content-security-policy"]).group(1)=="'self' https://xhewgbdbvllrxocnqbia.supabase.co")
-    check("no secret keys in any served file", not subprocess.run(["grep","-rEl","service_role|sb_secret|TURNSTILE_SECRET|ENQUIRY_GATEWAY_SECRET",ROOT+"/public"],capture_output=True,text=True).stdout.strip())
+    check("CSP connect-src is limited to self + the Supabase project", "connect-src 'self' https://sfvpyyzccrsyvdcuacte.supabase.co;" in hdr("/")["content-security-policy"])
+    check("admin CSP does not allow connecting anywhere else", re.search(r"connect-src ([^;]*)",hdr("/admin/")["content-security-policy"]).group(1)=="'self' https://sfvpyyzccrsyvdcuacte.supabase.co")
+    check("config.js points at the CURRENT Supabase project", "sfvpyyzccrsyvdcuacte" in open(ROOT+"/public/config.js",encoding="utf-8").read() and "xhewgbdbvllrxocnqbia" not in open(ROOT+"/public/config.js",encoding="utf-8").read())
+    hs=open(ROOT+"/public/_headers",encoding="utf-8").read(); cs=headers_connect_src(ROOT+"/public/_headers")
+    pub_rules=["/","/index.html","/services/*","/admin/*"]   # every rule that serves pages talking to Supabase
+    check("_headers: every page rule (home, index.html, /services/*, /admin/*) has connect-src = 'self' + ONLY the current Supabase project", all(cs.get(r) and all(v=="'self' https://"+SB_HOST for v in cs[r]) for r in pub_rules), {r:cs.get(r) for r in pub_rules})
+    check("_headers: EVERY connect-src directive in the file allows only 'self' + the current Supabase project", sum(len(v) for v in cs.values())>=len(pub_rules) and all(v=="'self' https://"+SB_HOST for vs in cs.values() for v in vs), cs)
+    check("_headers: no other Supabase project host and no old project id anywhere", set(re.findall(r"https://[a-z0-9]+\.supabase\.co",hs))=={"https://"+SB_HOST} and "xhewgbdbvllrxocnqbia" not in hs, re.findall(r"https://[a-z0-9]+\.supabase\.co",hs))
+    sec=files_containing_secrets(ROOT+"/public")
+    check("no secret keys in any served file", not sec, sec)
     check("sql / docs / functions source are NOT inside the public web root", not any(os.path.exists(ROOT+"/public/"+x) for x in ["sql","docs","functions","tests","SECURITY_AUDIT.md"]))
 
     # ================= PUBLIC SITE (legacy form path, no Turnstile key) =================
@@ -140,7 +204,7 @@ try:
     # backup download
     st["dlg"]="accept"
     with pg.expect_download() as dl: pg.click("#backup-btn")
-    data=json.load(open(dl.value.path())); check("admin: backup JSON contains content + enquiries", "site_content" in data and len(data["enquiries"])==1)
+    data=json.load(open(dl.value.path(),encoding="utf-8")); check("admin: backup JSON contains content + enquiries", "site_content" in data and len(data["enquiries"])==1)
     # CSV formula injection
     pg.click("[data-tab=enq]"); pg.wait_for_timeout(500)
     with pg.expect_download() as dl: pg.click("#enq-csv")
@@ -203,5 +267,5 @@ try:
     pg.fill("#su-p1","longenough12"); pg.fill("#su-p2","longenough12"); pg.click("#su-btn"); pg.wait_for_timeout(600); check("closed registration -> friendly message", "Registration is closed" in pg.inner_text("#login-msg")); ctx.close()
     b.close()
 finally:
-    for s in srv: s.terminate()
+    _cleanup()
 print("\nE2E TESTS: %d passed, %d failed" % (sum(R), len(R)-sum(R)))

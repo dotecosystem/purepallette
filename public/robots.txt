@@ -1,0 +1,7 @@
+# Pure Palette — https://purepallette.in
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /api/
+
+Sitemap: https://purepallette.in/sitemap.xml

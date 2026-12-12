@@ -36,10 +36,10 @@ a{color:inherit}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
 
 /* One persistent WhatsApp enquiry button — visible throughout the single-page site */
-.floating-whatsapp{position:fixed;right:24px;bottom:26px;z-index:1200;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:#20c767;color:#fff;box-shadow:0 9px 28px rgba(21,145,76,.32);border:3px solid #fff;transition:transform .25s,box-shadow .25s;text-decoration:none}
+.floating-whatsapp{position:relative;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:#20c767;color:#fff;box-shadow:0 9px 28px rgba(21,145,76,.32);border:3px solid #fff;transition:transform .25s,box-shadow .25s;text-decoration:none}
 .floating-whatsapp:hover{transform:translateY(-4px) scale(1.04);box-shadow:0 14px 34px rgba(21,145,76,.4)}
 .floating-whatsapp svg{width:31px;height:31px;fill:currentColor}
-@media(max-width:600px){.floating-whatsapp{right:16px;bottom:18px;width:54px;height:54px}.floating-whatsapp svg{width:29px;height:29px}}
+@media(max-width:600px){.floating-whatsapp{width:54px;height:54px}.floating-whatsapp svg{width:29px;height:29px}}
 
 /* Minimal icon-only contact links */
 .social-icon-links{display:flex;align-items:center;gap:14px;padding:12px 0 22px}
@@ -55,10 +55,10 @@ a{color:inherit}
 @media(max-width:600px){.welcome{font-size:clamp(24px,7vw,34px);margin-top:22px;padding:14px 8px}}
 
 /* Floating call button alongside WhatsApp */
-.floating-call{position:fixed;right:94px;bottom:26px;z-index:1200;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:#c69a4b;color:#fff;box-shadow:0 9px 28px rgba(145,104,35,.28);border:3px solid #fff;transition:transform .25s,box-shadow .25s;text-decoration:none}
+.floating-call{position:relative;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:#c69a4b;color:#fff;box-shadow:0 9px 28px rgba(145,104,35,.28);border:3px solid #fff;transition:transform .25s,box-shadow .25s;text-decoration:none}
 .floating-call:hover{transform:translateY(-4px) scale(1.04);box-shadow:0 14px 34px rgba(145,104,35,.38)}
 .floating-call svg{width:27px;height:27px;fill:currentColor}
-@media(max-width:600px){.floating-call{right:82px;bottom:18px;width:54px;height:54px}.floating-call svg{width:25px;height:25px}}
+@media(max-width:600px){.floating-call{width:54px;height:54px}.floating-call svg{width:25px;height:25px}}
 
 /* Centered welcome brand line beneath the navigation logo/header */
 .welcome-banner{
@@ -242,3 +242,36 @@ a{color:inherit}
 .announce{background:linear-gradient(90deg,var(--deep),var(--pink));color:#fff;text-align:center;padding:10px 20px;font-size:13px;font-weight:600;letter-spacing:.3px;line-height:1.5}
 .announce a{color:#ffe9a8;margin-left:12px;text-decoration:underline;white-space:nowrap}
 @media(max-width:900px){.field input,.field select,.field textarea{font-size:16px}}
+
+/* Floating call + WhatsApp: one horizontal group, bottom-right */
+.floating-actions{position:fixed;right:24px;bottom:26px;z-index:1200;display:flex;flex-direction:column;align-items:center;gap:12px}
+.floating-actions a[hidden]{display:none}
+@media(max-width:600px){.floating-actions{right:16px;bottom:18px;gap:12px}}
+/* Keep the footer credit ("Designed and Developed by DOT Ecosystem") clear of the floating buttons on small screens */
+@media(max-width:720px){.footer{padding-bottom:150px}}
+
+/* Service cards link to their service pages (whole card clickable) */
+.service-card h3 a{color:inherit;text-decoration:none}
+.service-card h3 a:before{content:"";position:absolute;inset:0;z-index:1}
+.service-card h3 a:focus-visible{outline:2px solid var(--pink);outline-offset:-3px}
+
+/* Service landing pages (/services/*) — reuse the site's tokens */
+.page-hero{text-align:center;padding:78px 25px 70px;background:linear-gradient(120deg,#fff7fa,#fffaf2)}
+.page-hero h1{font:600 clamp(36px,5vw,58px)/1.1 "Playfair Display",serif;letter-spacing:-1.5px;margin:0 auto;max-width:860px;color:var(--deep)}
+.page-hero .lead{max-width:640px;margin:20px auto 0;text-align:center}
+.crumbs{font-size:11px;letter-spacing:.4px;color:var(--muted);margin:0 0 22px}
+.crumbs a{color:var(--pink);text-decoration:none}.crumbs a:hover{text-decoration:underline}
+.page-actions{display:flex;gap:22px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:30px}
+.svc-body{max-width:900px;margin:0 auto;padding:78px 26px 40px}
+.svc-body h2{font:600 clamp(26px,3.4vw,36px)/1.2 "Playfair Display",serif;color:var(--deep);margin:48px 0 14px}
+.svc-body h2:first-child{margin-top:0}
+.svc-body p{font-size:15px;line-height:1.9;color:var(--muted);margin:0 0 16px}
+.svc-list{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0 40px}
+.svc-list li{padding:13px 0 13px 22px;border-bottom:1px solid var(--line);font-size:14px;line-height:1.7;color:var(--ink);position:relative}
+.svc-list li:before{content:"✧";position:absolute;left:0;color:var(--gold)}
+.svc-areas{font-size:13px}
+.svc-related{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+.svc-related a{border:1px solid #e9d5dc;border-radius:30px;padding:12px 20px;color:var(--deep);font-size:12px;background:#fffafb;text-decoration:none;transition:.25s}
+.svc-related a:hover{background:var(--deep);color:#fff;border-color:var(--deep)}
+@media(max-width:720px){.page-hero{padding:56px 22px 54px}.svc-body{padding:56px 22px 24px}.svc-list{grid-template-columns:1fr}}
+.footer>small b{white-space:nowrap}
